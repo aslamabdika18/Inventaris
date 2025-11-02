@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Division {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users        User[]
+  stocks       Stock[]
+  transactions Transaction[]
+
+  @@map("divisions")
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String   @unique
+  password   String
+  role       Role     @default(STAFF)
+  divisionId Int
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  division     Division      @relation(fields: [divisionId], references: [id])
+  transactions Transaction[]
+
+  @@map("users")
+}
+
+enum Role {
+  ADMIN
+  STAFF
+  VIEWER
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items Item[]
+
+  @@map("categories")
+}
+
+model Item {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  name        String
+  categoryId  Int
+  unit        String
+  description String?
+  photo       String?
+  minStock    Int      @default(10)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category           Category            @relation(fields: [categoryId], references: [id])
+  stocks             Stock[]
+  transactionDetails TransactionDetail[]
+
+  @@map("items")
+}
+
+model Stock {
+  id         Int      @id @default(autoincrement())
+  itemId     Int
+  divisionId Int
+  quantity   Int      @default(0)
+  updatedAt  DateTime @updatedAt
+
+  item     Item     @relation(fields: [itemId], references: [id])
+  division Division @relation(fields: [divisionId], references: [id])
+
+  @@unique([itemId, divisionId])
+  @@map("stocks")
+}
+
+model Transaction {
+  id              Int             @id @default(autoincrement())
+  transactionCode String          @unique
+  type            TransactionType
+  divisionId      Int
+  userId          Int
+  date            DateTime        @default(now())
+  notes           String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  division Division            @relation(fields: [divisionId], references: [id])
+  user     User                @relation(fields: [userId], references: [id])
+  details  TransactionDetail[]
+
+  @@map("transactions")
+}
+
+enum TransactionType {
+  IN
+  OUT
+  ADJUST
+}
+
+model TransactionDetail {
+  id            Int     @id @default(autoincrement())
+  transactionId Int
+  itemId        Int
+  quantity      Int
+  notes         String?
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  item        Item        @relation(fields: [itemId], references: [id])
+
+  @@map("transaction_details")
+}
